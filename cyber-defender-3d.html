@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CYBER DEFENDER 3D — Interactive Digital Security & Phishing Trainer</title>
+<style>
+  :root {
+    --bg-dark: #040711;
+    --panel: rgba(10, 16, 32, 0.85);
+    --cyan: #00f5d4;
+    --rose: #ff0055;
+    --amber: #f59e0b;
+    --green: #10b981;
+    --purple: #8b5cf6;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--bg-dark);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top HUD Bar */
+  header {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0, 245, 212, 0.2);
+  }
+
+  .hud-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stat-box {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .stat-box.score { color: var(--cyan); border-color: rgba(0, 245, 212, 0.3); }
+  .stat-box.level { color: var(--amber); border-color: rgba(245, 158, 11, 0.3); }
+  .stat-box.shield { color: var(--green); border-color: rgba(16, 185, 129, 0.3); }
+
+  .lang-btn {
+    background: rgba(139, 92, 246, 0.2);
+    border: 1px solid rgba(139, 92, 246, 0.5);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .lang-btn:active { transform: scale(0.94); }
+
+  /* Interactive 3D Canvas Stage */
+  #gameStage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Live Educational Security Tip Banner */
+  #tipBanner {
+    position: relative;
+    z-index: 25;
+    background: rgba(8, 13, 28, 0.95);
+    border-top: 1px solid rgba(0, 245, 212, 0.25);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #e2e8f0;
+  }
+
+  .tip-badge {
+    background: rgba(0, 245, 212, 0.15);
+    color: var(--cyan);
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  /* Overlays (Start & Game Over) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(3, 6, 15, 0.86);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+
+  .overlay.hidden { display: none; }
+
+  .card {
+    width: 100%;
+    max-width: 430px;
+    background: linear-gradient(165deg, #111827, #070b16);
+    border: 1px solid rgba(0, 245, 212, 0.35);
+    border-radius: 24px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+  }
+
+  .card h1 {
+    font-size: 25px;
+    font-weight: 900;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .card p {
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+
+  .legend-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .legend-box {
+    padding: 10px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .legend-bad {
+    background: rgba(255, 0, 85, 0.14);
+    border: 1px solid rgba(255, 0, 85, 0.45);
+    color: #fda4af;
+  }
+
+  .legend-good {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+  }
+
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .lang-opt {
+    padding: 8px 4px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .lang-opt.active {
+    background: rgba(0, 245, 212, 0.2);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .action-btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(90deg, var(--cyan), #10b981);
+    color: #041014;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(0, 245, 212, 0.35);
+  }
+
+  .action-btn:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+
+  <!-- Top HUD -->
+  <header>
+    <div class="hud-stats">
+      <div class="stat-box score">⚡ <span id="scoreVal">0</span></div>
+      <div class="stat-box level">LVL <span id="lvlVal">1</span></div>
+      <div class="stat-box shield">🛡️ <span id="shieldVal">100%</span></div>
+    </div>
+    <button class="lang-btn" id="topLangBtn">EN 🌐</button>
+  </header>
+
+  <!-- 3D Cyber Tunnel & Data Packets Stage -->
+  <div id="gameStage">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <!-- Live Security Educational Feedback -->
+  <div id="tipBanner">
+    <span class="tip-badge" id="tipBadge">CYBER TIP</span>
+    <span id="tipText">Tap red threat packets (scams, fake links, malware) to blast them with your laser! Let safe packets pass.</span>
+  </div>
+
+  <!-- Start Screen -->
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>CYBER DEFENDER 3D</h1>
+      <p id="startDesc">Protect your digital core inside a 3D data stream! Spot real-world cyber threats vs. safe transactions in split seconds.</p>
+
+      <div class="legend-row">
+        <div class="legend-box legend-bad" id="badLegend">🎯 TAP TO BLAST<br>Scams, Phishing & Malware</div>
+        <div class="legend-box legend-good" id="goodLegend">✅ DO NOT TOUCH<br>Safe Data & Verified Links</div>
+      </div>
+
+      <div class="lang-grid" id="langGrid">
+        <button class="lang-opt active" data-lang="en">English</button>
+        <button class="lang-opt" data-lang="es">Español</button>
+        <button class="lang-opt" data-lang="fr">Français</button>
+        <button class="lang-opt" data-lang="ar">العربية</button>
+      </div>
+
+      <button class="action-btn" id="startBtn">LAUNCH DEFENSE</button>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="overlay hidden" id="endOverlay">
+    <div class="card">
+      <h1 id="endTitle">FIREWALL BREACHED!</h1>
+      <p id="endSummary">Threats Neutralized: 0 | Level Reached: 1</p>
+      <button class="action-btn" id="restartBtn">REBOOT SHIELD</button>
+    </div>
+  </div>
+
+<script>
+/* ==========================================================================
+   LOCALIZATION (EN, ES, FR, AR)
+   ========================================================================== */
+const I18N = {
+  en: {
+    dir: 'ltr',
+    code: 'EN 🌐',
+    tipBadge: 'SECURITY LOG',
+    startDesc: 'Protect your digital core inside a 3D data stream! Spot real-world cyber threats vs. safe transactions in split seconds.',
+    badLegend: '🎯 TAP TO BLAST<br>Phishing, Scams & Fake Links',
+    goodLegend: '✅ LET PASS<br>Safe Data & Verified SSL',
+    startBtn: 'LAUNCH DEFENSE',
+    endTitle: 'FIREWALL BREACHED!',
+    restartBtn: 'REBOOT SHIELD',
+    defaultTip: 'Tap incoming cyber threats to fire your laser. Never shoot verified green packets!',
+    summary: (s, l) => `Score: ${s} PTS  •  Security Level: ${l}`,
+    feedbackGoodHit: (reason) => `BLOCKED! ${reason}`,
+    feedbackMissedBad: (reason) => `BREACH! Missed threat: ${reason}`,
+    feedbackShotSafe: (reason) => `FALSE ALARM! ${reason} was safe!`
+  },
+  es: {
+    dir: 'ltr',
+    code: 'ES 🌐',
+    tipBadge: 'ALERTA CYBER',
+    startDesc: '¡Protege tu núcleo digital en un túnel 3D! Identifica amenazas reales frente a datos seguros en segundos.',
+    badLegend: '🎯 TOCA Y DESTRUYE<br>Phishing, Estafas y Virus',
+    goodLegend: '✅ DEJA PASAR<br>Datos Seguros y SSL',
+    startBtn: 'INICIAR DEFENSA',
+    endTitle: '¡FIREWALL VULNERADO!',
+    restartBtn: 'REINICIAR ESCUDO',
+    defaultTip: 'Toca las amenazas para disparar tu láser. ¡No dispares a los paquetes seguros!',
+    summary: (s, l) => `Puntos: ${s}  •  Nivel: ${l}`,
+    feedbackGoodHit: (reason) => `¡BLOQUEADO! ${reason}`,
+    feedbackMissedBad: (reason) => `¡BRECHA! Se filtró: ${reason}`,
+    feedbackShotSafe: (reason) => `¡ERROR! ${reason} era seguro.`
+  },
+  fr: {
+    dir: 'ltr',
+    code: 'FR 🌐',
+    tipBadge: 'INFO CYBER',
+    startDesc: 'Protégez votre cœur numérique dans un flux 3D ! Repérez les cybermenaces face aux données sûres.',
+    badLegend: '🎯 TOUCHER & DÉTRUIRE<br>Phishing, Arnaques & Virus',
+    goodLegend: '✅ LAISSER PASSER<br>Données Sûres & SSL',
+    startBtn: 'LANCER LA DÉFENSE',
+    endTitle: 'PARE-FEU PIRATÉ !',
+    restartBtn: 'REDÉMARRER',
+    defaultTip: 'Touchez les menaces pour tirer au laser. Ne touchez pas les paquets verts !',
+    summary: (s, l) => `Score : ${s}  •  Niveau : ${l}`,
+    feedbackGoodHit: (reason) => `BLOQUÉ ! ${reason}`,
+    feedbackMissedBad: (reason) => `INTRUSION ! Menace ratée : ${reason}`,
+    feedbackShotSafe: (reason) => `ERREUR ! ${reason} était sûr.`
+  },
+  ar: {
+    dir: 'rtl',
+    code: 'AR 🌐',
+    tipBadge: 'تنبيه أمني',
+    startDesc: 'احمِ نظامك الرقمي داخل نفق البيانات ثلاثي الأبعاد! ميّز محاولات الاختراق والاحتيال عن البيانات الآمنة بسرعة.',
+    badLegend: '🎯 المس للتدمير بالليزر<br>روابط مزيفة، تصيّد، فيروسات',
+    goodLegend: '✅ اتركه يمر بأمان<br>بيانات موثقة وتشفير سليم',
+    startBtn: 'تشغيل نظام الدفاع',
+    endTitle: 'تم اختراق الجدار الناري!',
+    restartBtn: 'إعادة تشغيل الدرع',
+    defaultTip: 'المس كبسولات الاختراق لتدميرها بالليزر فوراً، واترك الكبسولات الآمنة تمر بسلام!',
+    summary: (s, l) => `النقاط: ${s}  •  المستوى الأمني: ${l}`,
+    feedbackGoodHit: (reason) => `تم الصد بنجاح! ${reason}`,
+    feedbackMissedBad: (reason) => `اختراق! تسلل تهديد: ${reason}`,
+    feedbackShotSafe: (reason) => `تنبيه خاطئ! ${reason} كان آمناً.`
+  }
+};
+
+/* ==========================================================================
+   REAL-WORLD CYBERSECURITY PACKET DATABASE (EDUCATIONAL & PRACTICAL)
+   ========================================================================== */
+const PACKETS_DB = [
+  // THREATS (Player MUST tap to destroy)
+  {
+    isThreat: true,
+    icon: '☠️',
+    label: { en: 'Free_Crypto_AirDrop.exe', es: 'Crypto_Gratis.exe', fr: 'Crypto_Gratuit.exe', ar: 'ربح_عملات_مجاناً.exe' },
+    tip: {
+      en: 'Executable (.exe) files promising free crypto are classic malware traps.',
+      es: 'Archivos .exe con regalos suelen contener malware.',
+      fr: 'Les fichiers .exe promettant des gains sont des virus.',
+      ar: 'الملفات التنفيذية (.exe) التي تعد بأرباح مجانية هي برمجيات خبيثة.'
+    }
+  },
+  {
+    isThreat: true,
+    icon: '🎣',
+    label: { en: 'g00gle-verify-login.xyz', es: 'g00gle-login.xyz', fr: 'g00gle-acces.xyz', ar: 'g00gle-تأكيد-حساب.xyz' },
+    tip: {
+      en: 'Look-alike domains (g00gle) are phishing links built to steal passwords.',
+      es: 'Dominios falsos como g00gle roban tus contraseñas.',
+      fr: 'Les faux domaines (g00gle) volent vos mots de passe.',
+      ar: 'الروابط المقلدة (مثل g00gle) هي صفحات تصيّد لسرقة كلمات المرور.'
+    }
+  },
+  {
+    isThreat: true,
+    icon: '🔑',
+    label: { en: 'Share_Seed_Phrase_Now', es: 'Enviar_Frase_Semilla', fr: 'Partager_Phrase_Secrete', ar: 'أرسل_كلمات_المحفظة_السرية' },
+    tip: {
+      en: 'Never share your 12/24-word recovery seed phrase with anyone—ever!',
+      es: 'Nunca compartas tu frase semilla de 12 palabras con nadie.',
+      fr: 'Ne partagez jamais votre phrase de récupération secrète.',
+      ar: 'لا تشارك كلمات استرداد المحفظة (Seed Phrase) مع أي جهة مهما حدث!'
+    }
+  },
+  {
+    isThreat: true,
+    icon: '🔓',
+    label: { en: 'http://bank-update.net', es: 'http://banco-actualizar.net', fr: 'http://banque-maj.net', ar: 'http://تحديث-البنك.net' },
+    tip: {
+      en: 'Unencrypted HTTP banking links expose your data to interception.',
+      es: 'Enlaces HTTP sin cifrado exponen tus datos bancarios.',
+      fr: 'Les liens HTTP non chiffrés exposent vos données.',
+      ar: 'روابط البنوك غير المشفرة (HTTP بدون S) تعرض بياناتك للسرقة.'
+    }
+  },
+  {
+    isThreat: true,
+    icon: '🦠',
+    label: { en: 'Trojan_Keylogger.apk', es: 'Trojan_Teclado.apk', fr: 'Cheval_Troie.apk', ar: 'تطبيق_تجسس_لوحة.apk' },
+    tip: {
+      en: 'Unknown APK packages can install keyloggers that record everything you type.',
+      es: 'APKs desconocidos instalan registradores de teclas.',
+      fr: 'Les APK inconnus enregistrent tout ce que vous tapez.',
+      ar: 'التطبيقات المجهولة بصيغة APK قد تزرع برامج تجسس تسجل ما تكتبه.'
+    }
+  },
+  {
+    isThreat: true,
+    icon: '⚠️',
+    label: { en: 'Urgent_Prize_Claim_24h', es: 'Premio_Urgente_24h', fr: 'Cadeau_Urgent_24h', ar: 'جائزة_عاجلة_ادخل_بياناتك' },
+    tip: {
+      en: 'Artificial urgency ("Claim in 24h") is a social engineering scam tactic.',
+      es: 'La urgencia falsa es una táctica clásica de estafa.',
+      fr: 'La fausse urgence est une technique d’arnaque classique.',
+      ar: 'الاستعجال الوهمي ("خلال 24 ساعة") أسلوب احتيال نفسي لخداع الضحايا.'
+    }
+  },
+
+  // SAFE PACKETS (Player MUST let pass)
+  {
+    isThreat: false,
+    icon: '🔒',
+    label: { en: 'https://github.com (SSL)', es: 'https://github.com (SSL)', fr: 'https://github.com (SSL)', ar: 'https://github.com (آمن)' },
+    tip: {
+      en: 'Official HTTPS domains with valid SSL encryption are safe to trust.',
+      es: 'Dominios oficiales HTTPS con cifrado SSL son seguros.',
+      fr: 'Les domaines officiels HTTPS avec SSL sont sûrs.',
+      ar: 'المواقع الرسمية المشفرة ببروتوكول HTTPS آمنة وموثوقة.'
+    }
+  },
+  {
+    isThreat: false,
+    icon: '🛡️',
+    label: { en: '2FA_Authenticator_Code', es: 'Codigo_2FA_Autenticador', fr: 'Code_2FA_Authentification', ar: 'رمز_المصادقة_الثنائية_2FA' },
+    tip: {
+      en: 'Two-Factor Authentication (2FA) blocks 99% of automated account hacks.',
+      es: 'La autenticación 2FA bloquea el 99% de los ataques.',
+      fr: 'La double authentification 2FA protège vos comptes.',
+      ar: 'المصادقة الثنائية (2FA) تحمي حساباتك من 99% من محاولات الاختراق.'
+    }
+  },
+  {
+    isThreat: false,
+    icon: '📦',
+    label: { en: 'MIT_OpenSource_Patch', es: 'Parche_Codigo_Abierto', fr: 'Correctif_OpenSource', ar: 'تحديث_أمني_مفتوح_المصدر' },
+    tip: {
+      en: 'Audited open-source security updates keep software safe and transparent.',
+      es: 'Las actualizaciones de código abierto mantienen seguro el sistema.',
+      fr: 'Les mises à jour open-source sécurisent vos logiciels.',
+      ar: 'التحديثات الأمنية مفتوحة المصدر تغلق الثغرات بشفافية وأمان.'
+    }
+  },
+  {
+    isThreat: false,
+    icon: '🔐',
+    label: { en: 'AES-256_Encrypted_Backup', es: 'Copia_Cifrada_AES256', fr: 'Sauvegarde_AES256', ar: 'نسخة_احتياطية_مشفرة_AES' },
+    tip: {
+      en: 'AES-256 encrypted backups protect your files even if a drive is lost.',
+      es: 'Copias cifradas con AES-256 protegen tus archivos.',
+      fr: 'Le chiffrement AES-256 protège vos sauvegardes.',
+      ar: 'النسخ الاحتياطية بتشفير AES-256 تحمي ملفاتك من الوصول غير المصرح.'
+    }
+  }
+];
+
+/* ==========================================================================
+   3D ENGINE & GAME STATE
+   ========================================================================== */
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H, cx, cy;
+
+function resize() {
+  const rect = document.getElementById('gameStage').getBoundingClientRect();
+  W = canvas.width = rect.width * window.devicePixelRatio;
+  H = canvas.height = rect.height * window.devicePixelRatio;
+  cx = W / 2;
+  cy = H / 2;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let lang = 'en';
+let running = false;
+let score = 0;
+let level = 1;
+let shield = 100;
+let packets = [];
+let particles = [];
+let lasers = [];
+let tunnelOffset = 0;
+let spawnTimer = 0;
+let audioCtx = null;
+
+function playTone(freq, dur = 0.14, type = 'sine', vol = 0.1) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function setTip(text, color = '#e2e8f0') {
+  const el = document.getElementById('tipText');
+  el.textContent = text;
+  el.style.color = color;
+}
+
+function updateHUD() {
+  document.getElementById('scoreVal').textContent = score;
+  document.getElementById('lvlVal').textContent = level;
+  document.getElementById('shieldVal').textContent = Math.max(0, shield) + '%';
+}
+
+function spawnPacket() {
+  const template = PACKETS_DB[Math.floor(Math.random() * PACKETS_DB.length)];
+  const angle = Math.random() * Math.PI * 2;
+  const dist = Math.random() * 0.55 + 0.15;
+  packets.push({
+    ...template,
+    nx: Math.cos(angle) * dist, // normalized -0.7 to +0.7
+    ny: Math.sin(angle) * dist,
+    z: 0.08, // 0.08 (far) -> 1.0 (reaches player core)
+    speed: 0.0032 + (level - 1) * 0.00065,
+    screenX: 0,
+    screenY: 0,
+    screenW: 0,
+    screenH: 0
+  });
+}
+
+function spawnExplosion(x, y, color) {
+  for (let i = 0; i < 18; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = (Math.random() * 5 + 2) * window.devicePixelRatio;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 1,
+      color
+    });
+  }
+}
+
+function startGame() {
+  score = 0;
+  level = 1;
+  shield = 100;
+  packets = [];
+  particles = [];
+  lasers = [];
+  running = true;
+  updateHUD();
+  setTip(I18N[lang].defaultTip);
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  playTone(520, 0.15, 'triangle');
+  requestAnimationFrame(loop);
+}
+
+function endGame() {
+  running = false;
+  playTone(140, 0.4, 'sawtooth', 0.15);
+  const t = I18N[lang];
+  document.getElementById('endTitle').textContent = t.endTitle;
+  document.getElementById('endSummary').textContent = t.summary(score, level);
+  document.getElementById('restartBtn').textContent = t.restartBtn;
+  document.getElementById('endOverlay').classList.remove('hidden');
+}
+
+/* ==========================================================================
+   RENDERING 3D TUNNEL & CAPSULES
+   ========================================================================== */
+function drawTunnel() {
+  tunnelOffset = (tunnelOffset + 0.015 + level * 0.003) % 1;
+  const rings = 9;
+  for (let i = 0; i < rings; i++) {
+    const p = ((i + tunnelOffset) / rings);
+    const scale = Math.pow(p, 1.8);
+    const rx = W * 0.58 * scale;
+    const ry = H * 0.58 * scale;
+
+    ctx.strokeStyle = `rgba(0, 245, 212, ${0.06 + scale * 0.22})`;
+    ctx.lineWidth = (1 + scale * 2.5) * window.devicePixelRatio;
+    ctx.beginPath();
+    ctx.roundRect(cx - rx, cy - ry, rx * 2, ry * 2, 28 * scale * window.devicePixelRatio);
+    ctx.stroke();
+  }
+
+  // Perspective corner lines
+  ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
+  ctx.lineWidth = 1.5 * window.devicePixelRatio;
+  [[0,0], [W,0], [0,H], [W,H]].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  });
+}
+
+function updateAndDraw() {
+  ctx.clearRect(0, 0, W, H);
+  drawTunnel();
+
+  // Spawn logic
+  spawnTimer++;
+  const spawnInterval = Math.max(48, 105 - level * 9);
+  if (spawnTimer >= spawnInterval) {
+    spawnTimer = 0;
+    spawnPacket();
+  }
+
+  // Sort far-to-near for proper 3D overlap
+  packets.sort((a, b) => a.z - b.z);
+
+  const dpr = window.devicePixelRatio;
+  const t = I18N[lang];
+
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const pkt = packets[i];
+    pkt.z += pkt.speed;
+
+    const perspective = Math.pow(pkt.z, 1.35);
+    const sx = cx + pkt.nx * W * 0.72 * perspective;
+    const sy = cy + pkt.ny * H * 0.72 * perspective;
+    const boxW = Math.max(95, 225 * perspective) * dpr;
+    const boxH = Math.max(32, 62 * perspective) * dpr;
+
+    pkt.screenX = sx;
+    pkt.screenY = sy;
+    pkt.screenW = boxW;
+    pkt.screenH = boxH;
+
+    // Draw 3D Capsule
+    const mainColor = pkt.isThreat ? '#ff0055' : '#10b981';
+    const bgFill = pkt.isThreat ? 'rgba(35, 6, 20, 0.92)' : 'rgba(6, 30, 22, 0.92)';
+
+    ctx.save();
+    ctx.shadowBlur = 16 * perspective * dpr;
+    ctx.shadowColor = mainColor;
+    ctx.fillStyle = bgFill;
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = Math.max(1.5, 3 * perspective) * dpr;
+
+    ctx.beginPath();
+    ctx.roundRect(sx - boxW / 2, sy - boxH / 2, boxW, boxH, 14 * perspective * dpr);
+    ctx.fill();
+    ctx.stroke();
+
+    // Label text
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    const fontSize = Math.max(10, Math.round(14 * perspective)) * dpr;
+    ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const text = `${pkt.icon} ${pkt.label[lang]}`;
+    ctx.fillText(text, sx, sy, boxW - 14 * dpr);
+    ctx.restore();
+
+    // Packet reached the firewall (z >= 1.0)
+    if (pkt.z >= 1.0) {
+      packets.splice(i, 1);
+      if (pkt.isThreat) {
+        // Missed a threat! Damage shield
+        shield -= 20;
+        playTone(160, 0.25, 'sawtooth', 0.14);
+        spawnExplosion(sx, sy, '#ff0055');
+        setTip(t.feedbackMissedBad(pkt.tip[lang]), '#fda4af');
+        updateHUD();
+        if (shield <= 0) {
+          endGame();
+          return;
+        }
+      } else {
+        // Safe packet passed safely! Reward points
+        score += 5;
+        playTone(620, 0.08, 'sine', 0.07);
+        updateHUD();
+      }
+    }
+  }
+
+  // Draw Laser Beams
+  for (let i = lasers.length - 1; i >= 0; i--) {
+    const l = lasers[i];
+    l.life -= 0.12;
+    if (l.life <= 0) { lasers.splice(i, 1); continue; }
+    ctx.save();
+    ctx.strokeStyle = l.color;
+    ctx.lineWidth = 5 * l.life * dpr;
+    ctx.shadowBlur = 15 * dpr;
+    ctx.shadowColor = l.color;
+    ctx.beginPath();
+    ctx.moveTo(cx, H);
+    ctx.lineTo(l.x, l.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.life -= 0.04;
+    if (pt.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.fillStyle = pt.color;
+    ctx.globalAlpha = pt.life;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 4 * pt.life * dpr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function loop() {
+  if (!running) return;
+  updateAndDraw();
+  requestAnimationFrame(loop);
+}
+
+/* ==========================================================================
+   DIRECT TOUCH / CLICK LASER INTERACTION
+   ========================================================================== */
+function handleTap(clientX, clientY) {
+  if (!running) return;
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio;
+  const tx = (clientX - rect.left) * dpr;
+  const ty = (clientY - rect.top) * dpr;
+  const t = I18N[lang];
+
+  // Check from nearest (front) to farthest
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const pkt = packets[i];
+    const pad = 16 * dpr;
+    if (
+      tx >= pkt.screenX - pkt.screenW / 2 - pad &&
+      tx <= pkt.screenX + pkt.screenW / 2 + pad &&
+      ty >= pkt.screenY - pkt.screenH / 2 - pad &&
+      ty <= pkt.screenY + pkt.screenH / 2 + pad
+    ) {
+      packets.splice(i, 1);
+      if (pkt.isThreat) {
+        // Great shot!
+        score += 15;
+        level = Math.floor(score / 100) + 1;
+        lasers.push({ x: pkt.screenX, y: pkt.screenY, life: 1, color: '#00f5d4' });
+        spawnExplosion(pkt.screenX, pkt.screenY, '#00f5d4');
+        playTone(760, 0.12, 'triangle', 0.12);
+        setTip(t.feedbackGoodHit(pkt.tip[lang]), '#6ee7b7');
+      } else {
+        // Shot a safe packet!
+        shield -= 15;
+        lasers.push({ x: pkt.screenX, y: pkt.screenY, life: 1, color: '#f59e0b' });
+        spawnExplosion(pkt.screenX, pkt.screenY, '#f59e0b');
+        playTone(190, 0.22, 'sawtooth', 0.12);
+        setTip(t.feedbackShotSafe(pkt.tip[lang]), '#fcd34d');
+        if (shield <= 0) {
+          updateHUD();
+          endGame();
+          return;
+        }
+      }
+      updateHUD();
+      return;
+    }
+  }
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  handleTap(e.clientX, e.clientY);
+});
+
+/* ==========================================================================
+   LANGUAGE SWITCHER & BUTTONS
+   ========================================================================== */
+function applyLanguage(newLang) {
+  lang = newLang;
+  const t = I18N[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = t.dir;
+
+  document.getElementById('topLangBtn').textContent = t.code;
+  document.getElementById('tipBadge').textContent = t.tipBadge;
+  document.getElementById('startDesc').textContent = t.startDesc;
+  document.getElementById('badLegend').innerHTML = t.badLegend;
+  document.getElementById('goodLegend').innerHTML = t.goodLegend;
+  document.getElementById('startBtn').textContent = t.startBtn;
+  document.getElementById('endTitle').textContent = t.endTitle;
+  document.getElementById('restartBtn').textContent = t.restartBtn;
+  setTip(t.defaultTip);
+
+  document.querySelectorAll('.lang-opt').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === lang);
+  });
+}
+
+const LANGS = ['en', 'es', 'fr', 'ar'];
+document.getElementById('topLangBtn').onclick = () => {
+  const next = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+  applyLanguage(next);
+};
+
+document.querySelectorAll('.lang-opt').forEach(btn => {
+  btn.onclick = () => applyLanguage(btn.dataset.lang);
+});
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('restartBtn').onclick = startGame;
+
+applyLanguage('en');
+</script>
+</body>
+</html>
